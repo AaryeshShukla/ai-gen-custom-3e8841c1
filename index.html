@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movie Quiz App</title>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, hsl(210, 30%, 20%), hsl(210, 30%, 30%));
+            color: #fff;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+        }
+        h1 {
+            margin-bottom: 20px;
+            font-size: 2.5em;
+        }
+        button {
+            background: hsl(120, 70%, 50%);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            padding: 10px 20px;
+            font-size: 1.2em;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 10px hsl(120, 70%, 50%);
+        }
+        .question {
+            margin: 20px 0;
+            font-size: 1.5em;
+        }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .option {
+            background: hsl(240, 70%, 50%);
+            border-radius: 12px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .option:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 10px hsl(240, 70%, 50%);
+        }
+        .progress {
+            height: 10px;
+            background: hsl(60, 70%, 50%);
+            border-radius: 5px;
+            margin: 20px 0;
+            width: 100%;
+            position: relative;
+        }
+        .progress-bar {
+            height: 100%;
+            background: hsl(60, 100%, 50%);
+            border-radius: 5px;
+            width: 0;
+            transition: width 0.3s;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 24px;
+            padding: 20px;
+            text-align: center;
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <h1>Movie Quiz</h1>
+        <div class="progress"><div class="progress-bar"></div></div>
+        <div class="question"></div>
+        <div class="options"></div>
+        <button class="next-btn">Next Question</button>
+        <div class="modal">
+            <div class="modal-content">
+                <h2>Your Score: <span class="score"></span></h2>
+                <button class="restart-btn">Restart</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        const questions = [
+            { question: 'Who directed the movie Inception?', options: ['Christopher Nolan', 'Steven Spielberg', 'James Cameron', 'Martin Scorsese'], answer: 0 },
+            { question: 'What is the highest-grossing film of all time?', options: ['Avatar', 'Titanic', 'Star Wars', 'Avengers: Endgame'], answer: 0 },
+            { question: 'Which actor played the Joker in The Dark Knight?', options: ['Heath Ledger', 'Jared Leto', 'Jack Nicholson', 'Joaquin Phoenix'], answer: 0 },
+            { question: 'What year was The Matrix released?', options: ['1999', '2000', '2001', '1998'], answer: 0 },
+            { question: 'Who won the Oscar for Best Actor in 2020?', options: ['Joaquin Phoenix', 'Leonardo DiCaprio', 'Brad Pitt', 'Adam Driver'], answer: 0 }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        const questionElement = document.querySelector('.question');
+        const optionsElement = document.querySelector('.options');
+        const nextButton = document.querySelector('.next-btn');
+        const modal = document.querySelector('.modal');
+        const scoreElement = document.querySelector('.score');
+        const restartButton = document.querySelector('.restart-btn');
+        const progressBar = document.querySelector('.progress-bar');
+
+        function loadQuestion() {
+            const currentQuestion = questions[currentQuestionIndex];
+            questionElement.textContent = currentQuestion.question;
+            optionsElement.innerHTML = '';
+            currentQuestion.options.forEach((option, index) => {
+                const optionElement = document.createElement('div');
+                optionElement.textContent = option;
+                optionElement.classList.add('option');
+                optionElement.addEventListener('click', () => selectOption(index));
+                optionsElement.appendChild(optionElement);
+            });
+            updateProgressBar();
+        }
+
+        function selectOption(index) {
+            const currentQuestion = questions[currentQuestionIndex];
+            if (index === currentQuestion.answer) {
+                score++;
+                playSound('success');
+            } else {
+                playSound('error');
+            }
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                loadQuestion();
+            } else {
+                showModal();
+            }
+        }
+
+        function updateProgressBar() {
+            const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+            progressBar.style.width = progress + '%';
+        }
+
+        function showModal() {
+            scoreElement.textContent = score;
+            modal.style.display = 'flex';
+            saveHighScore();
+        }
+
+        function playSound(type) {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            oscillator.type = 'square';
+            oscillator.frequency = type === 'success' ? 440 : 220;
+            oscillator.connect(audioContext.destination);
+            oscillator.start();
+            oscillator.stop(audioContext.currentTime + 0.2);
+        }
+
+        function saveHighScore() {
+            const highScores = JSON.parse(localStorage.getItem('highScores')) || [];
+            highScores.push(score);
+            localStorage.setItem('highScores', JSON.stringify(highScores));
+        }
+
+        nextButton.addEventListener('click', loadQuestion);
+        restartButton.addEventListener('click', () => {
+            currentQuestionIndex = 0;
+            score = 0;
+            modal.style.display = 'none';
+            loadQuestion();
+        });
+
+        loadQuestion();
+    </script>
+</body>
+</html>
